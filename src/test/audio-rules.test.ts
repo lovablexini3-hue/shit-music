@@ -5,7 +5,7 @@ import { filterSetting } from "@/audio/dj";
 import { clipEnd, splitClip, trimClip, type Clip } from "@/audio/remix";
 import { tapScore } from "@/audio/synth";
 import { toggleIn } from "@/music/library";
-import { normalizeTrack } from "@/music/musicHub";
+import { mergeResults, normalizeTrack } from "@/music/musicHub";
 
 describe("crossfader", () => {
   it("deja solo el deck A en un extremo y solo el B en el otro", () => {
@@ -100,5 +100,13 @@ describe("biblioteca y catálogo", () => {
     const even = Array.from({ length: 9 }, (_, i) => i * 0.5);
     expect(tapScore(even, 120)).toEqual({ score: 100, tappedBpm: 120 });
     expect(tapScore(even, 90)?.score ?? 100).toBeLessThan(60);
+  });
+});
+
+describe("búsqueda en varios catálogos", () => {
+  it("quita repetidos y pone primero el catálogo principal", () => {
+    const t = (source: string, id: string) => ({ id, source, title: id, artist: "", artwork: "", duration: 0 });
+    const out = mergeResults([t("audius", "a1"), t("ytmusic", "y1"), t("audius", "a2"), t("ytmusic", "y1"), t("ytmusic", "y2")]);
+    expect(out.map((x) => x.id)).toEqual(["y1", "y2", "a1", "a2"]);
   });
 });

@@ -5,6 +5,8 @@ const API: string =
   (import.meta.env["VITE_MUSICHUB_API"] as string | undefined)?.replace(/\/$/, "") || DEFAULT_API;
 
 export const MUSIC_SOURCE = "audius";
+/** Catálogos que se consultan a la vez, en orden de prioridad en los resultados. */
+export const SEARCH_SOURCES = ["ytmusic", "audius"] as const;
 
 export type MusicErrorKind = "network" | "timeout" | "unavailable" | "aborted" | "server";
 
@@ -22,13 +24,13 @@ export function describeError(e: unknown): string {
   return "No pudimos conectar con el servicio de música. Revisa tu conexión e inténtalo de nuevo.";
 }
 
-async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
+async function getJson(path: string, signal?: AbortSignal, timeoutMs = 20000): Promise<unknown> {
   const ctl = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     ctl.abort();
-  }, 20000);
+  }, timeoutMs);
   const onAbort = () => ctl.abort();
   signal?.addEventListener("abort", onAbort);
   try {
@@ -80,6 +82,23 @@ export function normalizeTrack(raw: unknown): Track | null {
   };
 }
 
+/** Une los resultados de varios catálogos: sin repetidos y con el catálogo principal primero. */
+export function mergeResults(tracks: Track[]): Track[] {
+  const seen = new Set<string>();
+  const unique = tracks.filter((t) => {
+    const key = `${t.source}:${t.id}`;
+    return seen.has(key) ? false : (seen.add(key), true);
+  });
+  const rank = (t: Track) => {
+    const i = (SEARCH_SOURCES as readonly string[]).indexOf(t.source);
+    return i < 0 ? SEARCH_SOURCES.length : i;
+  };
+  return unique
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i)
+    .map((x) => x.t);
+}
+
 const searchCache = new Map<string, { at: number; tracks: Track[] }>();
 
 export async function searchTracks(query: string, limit = 20, signal?: AbortSignal): Promise<Track[]> {
@@ -89,15 +108,14 @@ export async function searchTracks(query: string, limit = 20, signal?: AbortSign
   const hit = searchCache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit.tracks;
   const json = await getJson(
-    `/api/search?q=${encodeURIComponent(q)}&source=${MUSIC_SOURCE}&limit=${Math.min(25, limit)}`,
+    `/api/search?q=${encodeURIComponent(q)}&source=${SEARCH_SOURCES.join(",")}&limit=${Math.min(25, limit)}`,
     signal,
   );
   const list = (json as { results?: unknown }).results;
   const tracks = (Array.isArray(list) ? list : [])
     .map(normalizeTrack)
     .filter((t): t is Track => t !== null);
-  const seen = new Set<string>();
-  const unique = tracks.filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
+  const unique = mergeResults(tracks);
   searchCache.set(key, { at: Date.now(), tracks: unique });
   return unique;
 }
@@ -112,6 +130,7 @@ export async function resolveStream(track: Pick<Track, "id" | "source">, signal?
   const json = (await getJson(
     `/api/resolve?source=${encodeURIComponent(track.source)}&id=${encodeURIComponent(track.id)}`,
     signal,
+    60000,
   )) as Record<string, unknown>;
   const url = str(json["stream_url"]);
   if (!/^https?:\/\//.test(url)) {

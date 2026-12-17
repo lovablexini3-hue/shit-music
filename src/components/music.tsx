@@ -59,6 +59,7 @@ export function Cover({
           alt={`Portada de ${track?.title ?? ""}`}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
+          referrerPolicy="no-referrer"
           onError={() => setFailed(src)}
           className="h-full w-full object-cover"
         />
