@@ -1,0 +1,9 @@
+[
+  {"capability":"code","source":"SHIT_MUSIC_ULTIMATE_LOVABLE.zip (Vite + React, hash routing)","outcome":"rebuilt on TanStack Start with 17 routes; audio engines rewritten","status":"verified","next_action":"none"},
+  {"capability":"music provider","source":"Music Hub API (search/resolve, audius)","outcome":"preserved; search, stream resolve and Web Audio processing confirmed in browser","status":"verified","next_action":"none"},
+  {"capability":"schema","source":"supabase/migrations/001_init.sql (optional sync, never configured)","outcome":"not migrated: library stays on device as the brief allows","status":"deferred","next_action":"enable Lovable Cloud if the user wants accounts and sync"},
+  {"capability":"records","source":"none in archive","outcome":"nothing to import","status":"accepted","next_action":"none"},
+  {"capability":"auth identities","source":"none configured (empty env)","outcome":"no accounts","status":"deferred","next_action":"add sign-in with account sync if requested"},
+  {"capability":"secrets","source":".env.example (VITE_MUSICHUB_API public URL only)","outcome":"public URL kept in code, overridable with VITE_MUSICHUB_API","status":"accepted","next_action":"none"},
+  {"capability":"verification","source":"browser run + unit tests","outcome":"desktop and mobile flows pass; 17 tests pass; build OK","status":"verified","next_action":"none"}
+]

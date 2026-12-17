@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (SHIT MUSIC)
+
+- Audio engines (`src/audio/engine.ts`, `dj.ts`) are lazy singletons created only in event handlers or effects, never at module scope: the app is server-rendered and browsers require a user gesture for audio.
+- UI never touches Web Audio nodes directly: pages read and write the stores in `src/audio/params.ts` (and per-deck stores), and the engines apply them. Keeps effect settings alive across pages and SSR-safe.
+- Shared state uses `createStore`/`useStore` from `src/lib/store.ts` (optionally persisted to localStorage); no state library. Why: one persistent player across routes without context re-renders.
+- Pure audio maths lives in `src/audio/analysis.ts` and is covered by `src/test/audio-rules.test.ts`; add a test there when a mixing, BPM, EQ or clip-editing rule changes.
+- Music catalogue calls go through `src/music/musicHub.ts` from the browser (public CORS API, no key); no server function needed.
+- Library, settings and Remix projects are stored on the device (localStorage / IndexedDB). No backend yet.

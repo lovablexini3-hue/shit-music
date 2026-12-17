@@ -10,33 +10,245 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AjustesRouteImport } from './routes/ajustes'
+import { Route as Audio8dRouteImport } from './routes/audio-8d'
+import { Route as BassRouteImport } from './routes/bass'
+import { Route as BibliotecaRouteImport } from './routes/biblioteca'
+import { Route as BuscarRouteImport } from './routes/buscar'
+import { Route as DjRouteImport } from './routes/dj'
+import { Route as EcualizadorRouteImport } from './routes/ecualizador'
+import { Route as EfectosRouteImport } from './routes/efectos'
+import { Route as FavoritosRouteImport } from './routes/favoritos'
+import { Route as FunRouteImport } from './routes/fun'
+import { Route as HistorialRouteImport } from './routes/historial'
+import { Route as PlaylistsRouteImport } from './routes/playlists'
+import { Route as RebajadoRouteImport } from './routes/rebajado'
+import { Route as RemixRouteImport } from './routes/remix'
+import { Route as ReproductorRouteImport } from './routes/reproductor'
+import { Route as VisualizadorRouteImport } from './routes/visualizador'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AjustesRoute = AjustesRouteImport.update({
+  id: '/ajustes',
+  path: '/ajustes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Audio8dRoute = Audio8dRouteImport.update({
+  id: '/audio-8d',
+  path: '/audio-8d',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BassRoute = BassRouteImport.update({
+  id: '/bass',
+  path: '/bass',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BibliotecaRoute = BibliotecaRouteImport.update({
+  id: '/biblioteca',
+  path: '/biblioteca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuscarRoute = BuscarRouteImport.update({
+  id: '/buscar',
+  path: '/buscar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DjRoute = DjRouteImport.update({
+  id: '/dj',
+  path: '/dj',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EcualizadorRoute = EcualizadorRouteImport.update({
+  id: '/ecualizador',
+  path: '/ecualizador',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EfectosRoute = EfectosRouteImport.update({
+  id: '/efectos',
+  path: '/efectos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FavoritosRoute = FavoritosRouteImport.update({
+  id: '/favoritos',
+  path: '/favoritos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FunRoute = FunRouteImport.update({
+  id: '/fun',
+  path: '/fun',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistorialRoute = HistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlaylistsRoute = PlaylistsRouteImport.update({
+  id: '/playlists',
+  path: '/playlists',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RebajadoRoute = RebajadoRouteImport.update({
+  id: '/rebajado',
+  path: '/rebajado',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RemixRoute = RemixRouteImport.update({
+  id: '/remix',
+  path: '/remix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReproductorRoute = ReproductorRouteImport.update({
+  id: '/reproductor',
+  path: '/reproductor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VisualizadorRoute = VisualizadorRouteImport.update({
+  id: '/visualizador',
+  path: '/visualizador',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
+  '/audio-8d': typeof Audio8dRoute
+  '/bass': typeof BassRoute
+  '/biblioteca': typeof BibliotecaRoute
+  '/buscar': typeof BuscarRoute
+  '/dj': typeof DjRoute
+  '/ecualizador': typeof EcualizadorRoute
+  '/efectos': typeof EfectosRoute
+  '/favoritos': typeof FavoritosRoute
+  '/fun': typeof FunRoute
+  '/historial': typeof HistorialRoute
+  '/playlists': typeof PlaylistsRoute
+  '/rebajado': typeof RebajadoRoute
+  '/remix': typeof RemixRoute
+  '/reproductor': typeof ReproductorRoute
+  '/visualizador': typeof VisualizadorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
+  '/audio-8d': typeof Audio8dRoute
+  '/bass': typeof BassRoute
+  '/biblioteca': typeof BibliotecaRoute
+  '/buscar': typeof BuscarRoute
+  '/dj': typeof DjRoute
+  '/ecualizador': typeof EcualizadorRoute
+  '/efectos': typeof EfectosRoute
+  '/favoritos': typeof FavoritosRoute
+  '/fun': typeof FunRoute
+  '/historial': typeof HistorialRoute
+  '/playlists': typeof PlaylistsRoute
+  '/rebajado': typeof RebajadoRoute
+  '/remix': typeof RemixRoute
+  '/reproductor': typeof ReproductorRoute
+  '/visualizador': typeof VisualizadorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
+  '/audio-8d': typeof Audio8dRoute
+  '/bass': typeof BassRoute
+  '/biblioteca': typeof BibliotecaRoute
+  '/buscar': typeof BuscarRoute
+  '/dj': typeof DjRoute
+  '/ecualizador': typeof EcualizadorRoute
+  '/efectos': typeof EfectosRoute
+  '/favoritos': typeof FavoritosRoute
+  '/fun': typeof FunRoute
+  '/historial': typeof HistorialRoute
+  '/playlists': typeof PlaylistsRoute
+  '/rebajado': typeof RebajadoRoute
+  '/remix': typeof RemixRoute
+  '/reproductor': typeof ReproductorRoute
+  '/visualizador': typeof VisualizadorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ajustes'
+    | '/audio-8d'
+    | '/bass'
+    | '/biblioteca'
+    | '/buscar'
+    | '/dj'
+    | '/ecualizador'
+    | '/efectos'
+    | '/favoritos'
+    | '/fun'
+    | '/historial'
+    | '/playlists'
+    | '/rebajado'
+    | '/remix'
+    | '/reproductor'
+    | '/visualizador'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ajustes'
+    | '/audio-8d'
+    | '/bass'
+    | '/biblioteca'
+    | '/buscar'
+    | '/dj'
+    | '/ecualizador'
+    | '/efectos'
+    | '/favoritos'
+    | '/fun'
+    | '/historial'
+    | '/playlists'
+    | '/rebajado'
+    | '/remix'
+    | '/reproductor'
+    | '/visualizador'
+  id:
+    | '__root__'
+    | '/'
+    | '/ajustes'
+    | '/audio-8d'
+    | '/bass'
+    | '/biblioteca'
+    | '/buscar'
+    | '/dj'
+    | '/ecualizador'
+    | '/efectos'
+    | '/favoritos'
+    | '/fun'
+    | '/historial'
+    | '/playlists'
+    | '/rebajado'
+    | '/remix'
+    | '/reproductor'
+    | '/visualizador'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AjustesRoute: typeof AjustesRoute
+  Audio8dRoute: typeof Audio8dRoute
+  BassRoute: typeof BassRoute
+  BibliotecaRoute: typeof BibliotecaRoute
+  BuscarRoute: typeof BuscarRoute
+  DjRoute: typeof DjRoute
+  EcualizadorRoute: typeof EcualizadorRoute
+  EfectosRoute: typeof EfectosRoute
+  FavoritosRoute: typeof FavoritosRoute
+  FunRoute: typeof FunRoute
+  HistorialRoute: typeof HistorialRoute
+  PlaylistsRoute: typeof PlaylistsRoute
+  RebajadoRoute: typeof RebajadoRoute
+  RemixRoute: typeof RemixRoute
+  ReproductorRoute: typeof ReproductorRoute
+  VisualizadorRoute: typeof VisualizadorRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +260,139 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ajustes': {
+      id: '/ajustes'
+      path: '/ajustes'
+      fullPath: '/ajustes'
+      preLoaderRoute: typeof AjustesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audio-8d': {
+      id: '/audio-8d'
+      path: '/audio-8d'
+      fullPath: '/audio-8d'
+      preLoaderRoute: typeof Audio8dRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bass': {
+      id: '/bass'
+      path: '/bass'
+      fullPath: '/bass'
+      preLoaderRoute: typeof BassRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/biblioteca': {
+      id: '/biblioteca'
+      path: '/biblioteca'
+      fullPath: '/biblioteca'
+      preLoaderRoute: typeof BibliotecaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/buscar': {
+      id: '/buscar'
+      path: '/buscar'
+      fullPath: '/buscar'
+      preLoaderRoute: typeof BuscarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dj': {
+      id: '/dj'
+      path: '/dj'
+      fullPath: '/dj'
+      preLoaderRoute: typeof DjRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ecualizador': {
+      id: '/ecualizador'
+      path: '/ecualizador'
+      fullPath: '/ecualizador'
+      preLoaderRoute: typeof EcualizadorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/efectos': {
+      id: '/efectos'
+      path: '/efectos'
+      fullPath: '/efectos'
+      preLoaderRoute: typeof EfectosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favoritos': {
+      id: '/favoritos'
+      path: '/favoritos'
+      fullPath: '/favoritos'
+      preLoaderRoute: typeof FavoritosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fun': {
+      id: '/fun'
+      path: '/fun'
+      fullPath: '/fun'
+      preLoaderRoute: typeof FunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/historial': {
+      id: '/historial'
+      path: '/historial'
+      fullPath: '/historial'
+      preLoaderRoute: typeof HistorialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/playlists': {
+      id: '/playlists'
+      path: '/playlists'
+      fullPath: '/playlists'
+      preLoaderRoute: typeof PlaylistsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rebajado': {
+      id: '/rebajado'
+      path: '/rebajado'
+      fullPath: '/rebajado'
+      preLoaderRoute: typeof RebajadoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/remix': {
+      id: '/remix'
+      path: '/remix'
+      fullPath: '/remix'
+      preLoaderRoute: typeof RemixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reproductor': {
+      id: '/reproductor'
+      path: '/reproductor'
+      fullPath: '/reproductor'
+      preLoaderRoute: typeof ReproductorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/visualizador': {
+      id: '/visualizador'
+      path: '/visualizador'
+      fullPath: '/visualizador'
+      preLoaderRoute: typeof VisualizadorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AjustesRoute: AjustesRoute,
+  Audio8dRoute: Audio8dRoute,
+  BassRoute: BassRoute,
+  BibliotecaRoute: BibliotecaRoute,
+  BuscarRoute: BuscarRoute,
+  DjRoute: DjRoute,
+  EcualizadorRoute: EcualizadorRoute,
+  EfectosRoute: EfectosRoute,
+  FavoritosRoute: FavoritosRoute,
+  FunRoute: FunRoute,
+  HistorialRoute: HistorialRoute,
+  PlaylistsRoute: PlaylistsRoute,
+  RebajadoRoute: RebajadoRoute,
+  RemixRoute: RemixRoute,
+  ReproductorRoute: ReproductorRoute,
+  VisualizadorRoute: VisualizadorRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
