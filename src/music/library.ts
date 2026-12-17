@@ -10,6 +10,8 @@ export interface Playlist {
 export interface HistoryEntry {
   track: Track;
   at: number;
+  /** Veces que se ha reproducido; ausente en entradas antiguas (cuenta como 1). */
+  count?: number;
 }
 export interface SavedEqPreset {
   name: string;
@@ -65,8 +67,20 @@ export function toggleSaved(track: Track): boolean {
 export function addHistory(track: Track) {
   libraryStore.set((s) => ({
     ...s,
-    history: [{ track, at: Date.now() }, ...s.history.filter((h) => !same(h.track, track))].slice(0, 100),
+    history: [
+      { track, at: Date.now(), count: (s.history.find((h) => same(h.track, track))?.count ?? 0) + 1 },
+      ...s.history.filter((h) => !same(h.track, track)),
+    ].slice(0, 100),
   }));
+}
+/** Las canciones que más se han escuchado (más veces primero; a igualdad, la más reciente). */
+export function mostPlayed(history: HistoryEntry[], max: number, skip?: Track): Track[] {
+  return history
+    .filter((h) => !skip || !same(h.track, skip))
+    .slice()
+    .sort((a, b) => (b.count ?? 1) - (a.count ?? 1) || b.at - a.at)
+    .slice(0, max)
+    .map((h) => h.track);
 }
 export function addSearch(query: string) {
   const q = query.trim();

@@ -473,6 +473,23 @@ export class AudioEngine {
   private freqScratch: Uint8Array<ArrayBuffer>;
   private waveScratch: Uint8Array<ArrayBuffer>;
 
+  private primed = false;
+
+  /**
+   * Debe llamarse dentro del toque del usuario, antes de cualquier espera: los teléfonos solo
+   * dejan arrancar el audio en ese momento y la canción puede tardar segundos en llegar.
+   */
+  unlock() {
+    void this.ctx.resume().catch(() => {});
+    if (this.primed) return;
+    this.primed = true;
+    for (const media of [this.el, this.direct]) {
+      if (media.currentSrc) continue;
+      media.src = silentClip();
+      media.play().catch(() => {});
+    }
+  }
+
   constructor() {
     const c = (this.ctx = getCtx());
     this.el = new Audio();
@@ -483,6 +500,7 @@ export class AudioEngine {
     this.active = this.el;
     for (const media of [this.el, this.direct]) {
       const fire = (e: EngineEvent) => () => {
+        if (media.currentSrc.startsWith("data:")) return;
         if (media === this.active) this.listeners.forEach((f) => f(e));
       };
       media.addEventListener("timeupdate", fire("time"));
@@ -672,7 +690,7 @@ export class AudioEngine {
 
   /** Carga y reproduce. Si la fuente bloquea el procesamiento, reproduce en directo. */
   async load(url: string): Promise<void> {
-    await this.ctx.resume();
+    await this.wake();
     this.direct.pause();
     this.direct.removeAttribute("src");
     this.active = this.el;
@@ -681,6 +699,9 @@ export class AudioEngine {
     this.setVolume(this.volume);
     try {
       await this.el.play();
+      // Con el motor de efectos dormido la canción avanzaría en silencio: se reproduce en directo.
+      if (this.ctx.state !== "running") await this.wake();
+      if (this.ctx.state !== "running") throw new Error("audio-context-suspended");
       engineStore.patch({ processable: true });
     } catch (e) {
       if (e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "AbortError")) throw e;
@@ -695,8 +716,16 @@ export class AudioEngine {
     }
   }
 
+  /** Intenta despertar el motor sin quedarse esperando si el navegador no lo permite. */
+  private wake(): Promise<void> {
+    return Promise.race([
+      this.ctx.resume().catch(() => {}),
+      new Promise<void>((r) => setTimeout(r, 800)),
+    ]);
+  }
+
   async play() {
-    await this.ctx.resume();
+    await this.wake();
     await this.active.play();
   }
   pause() {
@@ -753,6 +782,31 @@ export class AudioEngine {
   bassPeak(): number {
     return peakOf(this.bass.clip, this.clipScratch);
   }
+}
+
+let silentUrl = "";
+/** Clip mudo de 0,1 s para que el navegador dé permiso de audio dentro del toque. */
+function silentClip(): string {
+  if (!silentUrl) {
+    const n = 800;
+    const b = new Uint8Array(44 + n).fill(128, 44);
+    const v = new DataView(b.buffer);
+    const tag = (o: number, s: string) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+    tag(0, "RIFF");
+    v.setUint32(4, 36 + n, true);
+    tag(8, "WAVEfmt ");
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true);
+    v.setUint32(28, 8000, true);
+    v.setUint16(32, 1, true);
+    v.setUint16(34, 8, true);
+    tag(36, "data");
+    v.setUint32(40, n, true);
+    silentUrl = "data:audio/wav;base64," + btoa(String.fromCharCode(...b));
+  }
+  return silentUrl;
 }
 
 let engine: AudioEngine | null = null;

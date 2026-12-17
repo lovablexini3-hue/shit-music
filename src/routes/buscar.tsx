@@ -91,7 +91,7 @@ function SearchPage() {
       ) : (
         <div className="space-y-0.5">
           {data.map((t, i) => (
-            <TrackRow key={t.id} track={t} list={data} index={i} />
+            <TrackRow key={`${t.source}:${t.id}`} track={t} index={i} radio />
           ))}
         </div>
       )}

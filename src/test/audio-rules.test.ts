@@ -4,8 +4,8 @@ import { crossfadeGains, encodeWav, eqResponseDb, estimateBpm, interpolateCurve,
 import { filterSetting } from "@/audio/dj";
 import { clipEnd, splitClip, trimClip, type Clip } from "@/audio/remix";
 import { tapScore } from "@/audio/synth";
-import { toggleIn } from "@/music/library";
-import { mergeResults, normalizeTrack } from "@/music/musicHub";
+import { mostPlayed, toggleIn } from "@/music/library";
+import { mergeResults, normalizeTrack, songKey } from "@/music/musicHub";
 
 describe("crossfader", () => {
   it("deja solo el deck A en un extremo y solo el B en el otro", () => {
@@ -108,5 +108,23 @@ describe("búsqueda en varios catálogos", () => {
     const t = (source: string, id: string) => ({ id, source, title: id, artist: "", artwork: "", duration: 0 });
     const out = mergeResults([t("audius", "a1"), t("ytmusic", "y1"), t("audius", "a2"), t("ytmusic", "y1"), t("ytmusic", "y2")]);
     expect(out.map((x) => x.id)).toEqual(["y1", "y2", "a1", "a2"]);
+  });
+});
+
+describe("radio: lo que suena después", () => {
+  const t = (source: string, id: string) => ({ id, source, title: id, artist: "", artwork: "", duration: 0 });
+  it("los gustos son lo más escuchado, sin la canción que suena", () => {
+    const history = [
+      { track: t("ytmusic", "a"), at: 30, count: 1 },
+      { track: t("ytmusic", "b"), at: 20, count: 5 },
+      { track: t("ytmusic", "c"), at: 10, count: 9 },
+      { track: t("ytmusic", "d"), at: 5 },
+    ];
+    expect(mostPlayed(history, 2).map((x) => x.id)).toEqual(["c", "b"]);
+    expect(mostPlayed(history, 2, t("ytmusic", "c")).map((x) => x.id)).toEqual(["b", "a"]);
+  });
+  it("la misma canción de YouTube y YouTube Music no se repite en la cola", () => {
+    expect(songKey(t("youtube", "x"))).toBe(songKey(t("ytmusic", "x")));
+    expect(songKey(t("audius", "x"))).not.toBe(songKey(t("ytmusic", "x")));
   });
 });

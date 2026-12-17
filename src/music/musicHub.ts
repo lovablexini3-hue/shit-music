@@ -120,6 +120,50 @@ export async function searchTracks(query: string, limit = 20, signal?: AbortSign
   return unique;
 }
 
+const YT_SOURCES = ["youtube", "ytmusic"];
+/** YouTube y YouTube Music comparten canciones: la misma clave evita repetirlas. */
+export const songKey = (t: Pick<Track, "id" | "source">) =>
+  YT_SOURCES.includes(t.source) ? `yt:${t.id}` : `${t.source}:${t.id}`;
+
+/**
+ * Qué reproducir después de `seed`: canciones relacionadas que devuelve el catálogo.
+ * `taste` (lo que más escucha la persona) se mezcla con la radio de la canción.
+ */
+export async function relatedTracks(
+  seed: Track,
+  taste: Track[] = [],
+  exclude: Track[] = [],
+  limit = 30,
+  signal?: AbortSignal,
+): Promise<Track[]> {
+  const seedIsYt = YT_SOURCES.includes(seed.source);
+  const ids = seedIsYt
+    ? [seed.id, ...taste.filter((t) => YT_SOURCES.includes(t.source)).map((t) => t.id)]
+    : [seed.id];
+  const skip = [seed, ...exclude].filter((t) => YT_SOURCES.includes(t.source)).map((t) => t.id);
+  const params = new URLSearchParams({
+    source: seed.source,
+    id: [...new Set(ids)].join(","),
+    limit: String(limit),
+  });
+  if (!seedIsYt) params.set("q", `${seed.artist} ${seed.title}`.trim().slice(0, 200));
+  if (skip.length > 0) params.set("exclude", [...new Set(skip)].slice(-200).join(","));
+  let json: unknown;
+  try {
+    json = await getJson(`/api/related?${params.toString()}`, signal, 30000);
+  } catch (e) {
+    // 404: el catálogo no tiene relacionadas para esta canción.
+    if (e instanceof MusicHubError && e.kind === "server") return [];
+    throw e;
+  }
+  const list = (json as { results?: unknown }).results;
+  const seen = new Set([seed, ...exclude].map(songKey));
+  return (Array.isArray(list) ? list : [])
+    .map(normalizeTrack)
+    .filter((t): t is Track => t !== null)
+    .filter((t) => (seen.has(songKey(t)) ? false : (seen.add(songKey(t)), true)));
+}
+
 const streamCache = new Map<string, { at: number; url: string }>();
 
 /** Devuelve la URL de streaming de una pista. Lanza un error comprensible si no hay. */

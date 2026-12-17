@@ -171,7 +171,11 @@ export function QueueSheet() {
         <SheetHeader className="border-b border-border p-4">
           <SheetTitle>Cola de reproducción</SheetTitle>
           <SheetDescription>
-            {p.queue.length === 0 ? "Sin canciones en cola" : `${p.queue.length} canciones`}
+            {p.queue.length === 0
+              ? "Sin canciones en cola"
+              : p.radio
+                ? `${p.queue.length} canciones · relacionadas con lo que suena y con lo que más escuchas`
+                : `${p.queue.length} canciones`}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">

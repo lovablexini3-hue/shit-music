@@ -38,7 +38,7 @@ import {
   toggleSaved,
 } from "@/music/library";
 import { formatTime, trackKey, type Track } from "@/music/types";
-import { addToQueue, playerStore, playTrack, togglePlay } from "@/player/player";
+import { addToQueue, playerStore, playRadio, playTrack, togglePlay } from "@/player/player";
 
 export function Cover({
   track,
@@ -181,11 +181,14 @@ export function TrackRow({
   list,
   index,
   extraMenu,
+  radio,
 }: {
   track: Track;
   list?: Track[];
   index?: number;
   extraMenu?: ReactNode;
+  /** Después de esta canción suenan relacionadas, no el resto de la lista. */
+  radio?: boolean;
 }) {
   const { isCurrent, isPlaying, isLoading } = useTrackStatus(track);
   return (
@@ -197,7 +200,7 @@ export function TrackRow({
     >
       <button
         type="button"
-        onClick={() => (isCurrent ? void togglePlay() : void playTrack(track, list))}
+        onClick={() => (isCurrent ? void togglePlay() : radio ? void playRadio(track) : void playTrack(track, list))}
         aria-label={`${isPlaying ? "Pausar" : "Reproducir"} ${track.title}`}
         className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 rounded-lg py-1 text-left focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/60"
       >

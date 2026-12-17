@@ -1,7 +1,7 @@
 import { exclusive, getEngine, peekEngine } from "@/audio/engine";
 import { createStore } from "@/lib/store";
-import { addHistory, settingsStore } from "@/music/library";
-import { describeError, forgetStream, MusicHubError, resolveStream } from "@/music/musicHub";
+import { addHistory, libraryStore, mostPlayed, settingsStore } from "@/music/library";
+import { describeError, forgetStream, MusicHubError, relatedTracks, resolveStream, songKey } from "@/music/musicHub";
 import { trackKey, type Track } from "@/music/types";
 
 export type RepeatMode = "off" | "all" | "one";
@@ -15,6 +15,8 @@ export interface PlayerState {
   volume: number;
   shuffle: boolean;
   repeat: RepeatMode;
+  /** La cola se va llenando sola con canciones relacionadas y de lo más escuchado. */
+  radio: boolean;
 }
 interface Saved {
   current: Track | null;
@@ -23,10 +25,11 @@ interface Saved {
   volume: number;
   shuffle: boolean;
   repeat: RepeatMode;
+  radio: boolean;
 }
 
 const saved = createStore<Saved>(
-  { current: null, queue: [], index: -1, volume: -1, shuffle: false, repeat: "off" },
+  { current: null, queue: [], index: -1, volume: -1, shuffle: false, repeat: "off", radio: false },
   "sm_player_v2",
 );
 
@@ -40,6 +43,7 @@ export const playerStore = createStore<PlayerState>({
   volume: 0.8,
   shuffle: false,
   repeat: "off",
+  radio: false,
 });
 export const progressStore = createStore({ time: 0, duration: 0 });
 
@@ -56,6 +60,7 @@ export function restorePlayer() {
     volume: s.volume >= 0 ? s.volume : settingsStore.get().defaultVolume,
     shuffle: s.shuffle,
     repeat: s.repeat,
+    radio: s.radio,
   });
   if (s.current) progressStore.set({ time: 0, duration: s.current.duration });
   playerStore.subscribe(() => {
@@ -67,6 +72,7 @@ export function restorePlayer() {
       volume: p.volume,
       shuffle: p.shuffle,
       repeat: p.repeat,
+      radio: p.radio,
     });
   });
 }
@@ -117,6 +123,7 @@ async function start(track: Track, resumeAt = 0) {
   wire();
   const my = ++token;
   const engine = getEngine();
+  engine.unlock();
   engine.pause();
   exclusive.stopDecks();
   playerStore.patch({ current: track, loading: true, error: null, playing: false });
@@ -132,6 +139,7 @@ async function start(track: Track, resumeAt = 0) {
     else retried = false;
     playerStore.patch({ loading: false, playing: true, error: null });
     addHistory(track);
+    prepareNext();
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
@@ -155,12 +163,61 @@ async function start(track: Track, resumeAt = 0) {
   }
 }
 
+let radioRun = 0;
+let radioBusy: Promise<void> | null = null;
+
+/** Añade a la cola canciones relacionadas con la que suena, mezcladas con lo más escuchado. */
+function extendRadio(): Promise<void> {
+  if (radioBusy) return radioBusy;
+  const run = radioRun;
+  const seed = playerStore.get().current;
+  if (!seed || !playerStore.get().radio) return Promise.resolve();
+  const taste = mostPlayed(libraryStore.get().history, 2, seed);
+  radioBusy = relatedTracks(seed, taste, playerStore.get().queue, 30)
+    .then((more) => {
+      const p = playerStore.get();
+      if (run !== radioRun || !p.radio) return;
+      const have = new Set(p.queue.map(songKey));
+      const fresh = more.filter((t) => !have.has(songKey(t)));
+      if (fresh.length > 0) playerStore.patch({ queue: [...p.queue, ...fresh] });
+    })
+    .catch(() => {
+      // sin conexión o sin relacionadas: la cola se queda como está
+    })
+    .finally(() => {
+      radioBusy = null;
+    });
+  return radioBusy;
+}
+
+/** Tras empezar una canción: rellena la radio si se acaba y deja lista la siguiente. */
+function prepareNext() {
+  const p = playerStore.get();
+  const ready = () => {
+    const q = playerStore.get();
+    const upcoming = q.shuffle ? undefined : q.queue[q.index + 1];
+    if (upcoming) void resolveStream(upcoming).catch(() => {});
+  };
+  if (p.radio && p.queue.length - p.index <= 3) void extendRadio().then(ready);
+  else ready();
+}
+
+/** Reproduce una pista y deja que la cola se llene con relacionadas, no con la lista de origen. */
+export function playRadio(track: Track) {
+  radioRun++;
+  radioBusy = null;
+  playerStore.patch({ queue: [track], index: 0, radio: true });
+  return start(track);
+}
+
 /** Reproduce una pista. Con una lista, esa lista pasa a ser la cola. */
 export function playTrack(track: Track, list?: Track[]) {
   const p = playerStore.get();
   let queue = p.queue;
   let index = queue.findIndex((t) => trackKey(t) === trackKey(track));
   if (list && list.length > 0) {
+    radioRun++;
+    playerStore.patch({ radio: false });
     queue = list;
     index = list.findIndex((t) => trackKey(t) === trackKey(track));
   }
@@ -204,6 +261,12 @@ async function advance(auto: boolean) {
   if (p.shuffle && p.queue.length > 1) {
     do index = Math.floor(Math.random() * p.queue.length);
     while (index === p.index);
+  } else if (index >= p.queue.length && p.radio) {
+    await extendRadio();
+    if (index >= playerStore.get().queue.length) {
+      if (auto) playerStore.patch({ playing: false });
+      return;
+    }
   } else if (index >= p.queue.length) {
     if (p.repeat !== "all" && auto) {
       playerStore.patch({ playing: false });
@@ -211,7 +274,7 @@ async function advance(auto: boolean) {
     }
     index = 0;
   }
-  const track = p.queue[index];
+  const track = playerStore.get().queue[index];
   if (!track) return;
   playerStore.patch({ index });
   return start(track);
@@ -272,7 +335,8 @@ export function removeFromQueue(i: number) {
 
 export function clearQueue() {
   const p = playerStore.get();
-  playerStore.patch(p.current ? { queue: [p.current], index: 0 } : { queue: [], index: -1 });
+  radioRun++;
+  playerStore.patch(p.current ? { queue: [p.current], index: 0, radio: false } : { queue: [], index: -1, radio: false });
 }
 
 export function pausePlayer() {
