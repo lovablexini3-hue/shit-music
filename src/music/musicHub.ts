@@ -4,9 +4,9 @@ const DEFAULT_API = "https://musichub-railway12-production.up.railway.app";
 const API: string =
   (import.meta.env["VITE_MUSICHUB_API"] as string | undefined)?.replace(/\/$/, "") || DEFAULT_API;
 
-export const MUSIC_SOURCE = "audius";
-/** Catálogos que se consultan a la vez, en orden de prioridad en los resultados. */
-export const SEARCH_SOURCES = ["ytmusic", "audius"] as const;
+export const MUSIC_SOURCE = "youtube";
+/** Catálogos en orden de prioridad. Solo se consultan los que el servicio tiene activos. */
+export const SOURCE_PRIORITY = ["youtube", "ytmusic", "soundcloud", "jamendo", "archive"] as const;
 
 export type MusicErrorKind = "network" | "timeout" | "unavailable" | "aborted" | "server";
 
@@ -82,21 +82,47 @@ export function normalizeTrack(raw: unknown): Track | null {
   };
 }
 
-/** Une los resultados de varios catálogos: sin repetidos y con el catálogo principal primero. */
+const YT_SOURCES = ["youtube", "ytmusic"];
+/** YouTube y YouTube Music comparten canciones: la misma clave evita repetirlas. */
+export const songKey = (t: Pick<Track, "id" | "source">) =>
+  YT_SOURCES.includes(t.source) ? `yt:${t.id}` : `${t.source}:${t.id}`;
+
+const sourceRank = (source: string) => {
+  const i = (SOURCE_PRIORITY as readonly string[]).indexOf(source);
+  return i < 0 ? SOURCE_PRIORITY.length : i;
+};
+
+/** Une los resultados de varios catálogos: en orden de prioridad y sin canciones repetidas. */
 export function mergeResults(tracks: Track[]): Track[] {
   const seen = new Set<string>();
-  const unique = tracks.filter((t) => {
-    const key = `${t.source}:${t.id}`;
-    return seen.has(key) ? false : (seen.add(key), true);
-  });
-  const rank = (t: Track) => {
-    const i = (SEARCH_SOURCES as readonly string[]).indexOf(t.source);
-    return i < 0 ? SEARCH_SOURCES.length : i;
-  };
-  return unique
+  return tracks
     .map((t, i) => ({ t, i }))
-    .sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i)
-    .map((x) => x.t);
+    .sort((a, b) => sourceRank(a.t.source) - sourceRank(b.t.source) || a.i - b.i)
+    .map((x) => x.t)
+    .filter((t) => (seen.has(songKey(t)) ? false : (seen.add(songKey(t)), true)));
+}
+
+/** De los catálogos que el servicio dice tener, los nuestros en orden de prioridad. */
+export function pickSources(available: string[]): string[] {
+  return SOURCE_PRIORITY.filter((s) => available.includes(s));
+}
+
+let sourcesReady: Promise<string> | null = null;
+/** Valor de `source` para buscar: un catálogo que el servicio no conoce hace fallar toda la búsqueda. */
+function searchSources(): Promise<string> {
+  sourcesReady ??= getJson("/api/sources", undefined, 8000)
+    .then((json) => {
+      const list = (json as { sources?: unknown }).sources;
+      const ids = (Array.isArray(list) ? list : [])
+        .filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null && x["available"] !== false)
+        .map((x) => str(x["id"]));
+      return pickSources(ids).join(",") || "all";
+    })
+    .catch(() => {
+      sourcesReady = null;
+      return "all";
+    });
+  return sourcesReady;
 }
 
 const searchCache = new Map<string, { at: number; tracks: Track[] }>();
@@ -107,8 +133,9 @@ export async function searchTracks(query: string, limit = 20, signal?: AbortSign
   const key = `${q.toLowerCase()}|${limit}`;
   const hit = searchCache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit.tracks;
+  const source = await searchSources();
   const json = await getJson(
-    `/api/search?q=${encodeURIComponent(q)}&source=${SEARCH_SOURCES.join(",")}&limit=${Math.min(25, limit)}`,
+    `/api/search?q=${encodeURIComponent(q)}&source=${source}&limit=${Math.min(25, limit)}`,
     signal,
   );
   const list = (json as { results?: unknown }).results;
@@ -119,11 +146,6 @@ export async function searchTracks(query: string, limit = 20, signal?: AbortSign
   searchCache.set(key, { at: Date.now(), tracks: unique });
   return unique;
 }
-
-const YT_SOURCES = ["youtube", "ytmusic"];
-/** YouTube y YouTube Music comparten canciones: la misma clave evita repetirlas. */
-export const songKey = (t: Pick<Track, "id" | "source">) =>
-  YT_SOURCES.includes(t.source) ? `yt:${t.id}` : `${t.source}:${t.id}`;
 
 /**
  * Qué reproducir después de `seed`: canciones relacionadas que devuelve el catálogo.
